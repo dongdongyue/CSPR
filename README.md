@@ -1,117 +1,183 @@
-# CSPR: SRLG-Aware Network Survivability Routing
+<div align="center">
 
-An experimental Python project for evaluating network survivability routing under SRLG (Shared Risk Link Group) failures, with additional incremental recovery simulation and result analysis utilities.
+<img src="assets/logo.png" alt="CSPR" width="340">
 
-## Highlights
+### Fast Survivable Routing with Cross-SRLG Path Reuse in Large-Scale Optical Communication Networks
 
-- Implements an SRLG-oriented recovery workflow with a **Cross-SRLG Reuse** strategy.
-- Supports **batch evaluation** across multiple predefined network datasets.
-- Provides post-run analysis for success rate, performance, and path quality metrics.
-- Includes an **incremental recovery simulation** module for dynamic failure/resource-change scenarios.
-- Can optionally export network topology visualizations.
+<p>
+  <img src="assets/seu.png" alt="Southeast University" height="56">
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/jiangnan.png" alt="Jiangnan University" height="82">
+</p>
 
-## Project Structure
+**Dongyue Cun¹ · Ziyuan Gu¹ · Yunyang Shi² · Zhiyuan Liu¹**
 
-```text
-CSPR/
-├── main.py                         # Main entry: batch algorithm execution + comparison analysis
-├── incremental_recovery_example.py # Incremental recovery experiments
-├── result_analysis.py              # Detailed analysis on result/performance files
-├── result_group_analysis.py        # Group-level result aggregation
-├── result_output.py                # Result generation/output helper script
-├── src/
-│   └── core/
-│       ├── survivability.py
-│       ├── incremental_recovery.py
-│       ├── network.py
-│       ├── service.py
-│       ├── path.py
-│       └── bandwidth.py
-└── 大网生存性路由算法数据集/            # Input datasets (edges/services + baseline outputs)
-```
+<sub>¹ Southeast University　　 ² Jiangnan University</sub>
 
-## Requirements
+![JOCN accepted](https://img.shields.io/badge/JOCN-Accepted-16836b)
+![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3572ad)
+![8 networks](https://img.shields.io/badge/Datasets-8_networks-5864af)
 
-- Python 3.9+ (recommended)
-- Core: standard library only + `tqdm`
-- Optional (for plotting/visualization): `matplotlib`, `networkx`, `numpy`
+**English** · [中文](README_CN.md)
 
-Install dependencies:
+<p><a href="#how-it-works">How It Works</a> &nbsp;·&nbsp; <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp; <a href="#datasets">Datasets</a> &nbsp;·&nbsp; <a href="#results">Results</a> &nbsp;·&nbsp; <a href="#citation">Citation</a></p>
 
-```bash
-pip install tqdm matplotlib networkx numpy
-```
+</div>
 
-## Dataset Format
+**CSPR (Cross-SRLG Path Reuse)** speeds up service restoration in optical transport networks. When different shared-risk link group (SRLG) failures trigger the same routing request, CSPR checks a cached path before searching for a new one.
 
-Each dataset is expected under:
+Across eight networks, CSPR ran **1.2–3.1× faster** than sequential restoration with basic reuse (SR-BR), with the same reported restoration success rates.
 
-`大网生存性路由算法数据集/<network_name>/`
+<p align="center">
+  <img src="assets/CSPR.gif" alt="Two SRLG failures in separate scenarios. CSPR validates and reuses the first detour in the second scenario." width="864">
+  <br>
+  <sub>Two SRLG scenarios, one path search. Illustrative topology. · <a href="assets/CSPR.mp4">MP4</a></sub>
+</p>
 
-Minimum required files:
+## How It Works
 
-- `edges.csv`
-- `services.csv`
+<p align="center">
+  <a href="assets/framework.png"><img src="assets/framework.png" alt="Fig. 1. CSPR restoration pipeline. Click to enlarge." width="864"></a>
+  <br>
+  <sub>Fig. 1. CSPR restoration pipeline. Click to enlarge.</sub>
+</p>
 
-For baseline comparison in analysis, the dataset folder is also expected to include:
-
-- `result_1.csv`
-- `perfStatis_1.csv`
+- **Reuse paths.** A local cache serves the current failure scenario. A global cache shares candidate paths across scenarios.
+- **Check each service.** CSPR shares link traversals but checks bandwidth and reserves capacity separately for each service.
+- **Update selectively.** After a link failure or a capacity change, CSPR revisits services that are affected or could benefit from the change.
 
 ## Quick Start
 
-### 1) Run batch survivability routing
-
 ```bash
+git clone https://github.com/dongdongyue/CSPR.git
+cd CSPR
+python -m pip install -r requirements.txt
 python main.py
 ```
 
-This script will guide you interactively to:
+Start with Ex1 (`example1`) and select cross-SRLG reuse. Compare your output with the <a href="./results/example1">Ex1 example results</a>.
 
-- choose one or more networks
-- choose algorithm(s)
-- decide whether to generate topology visualization
-- run routing + result analysis
+<details>
+<summary>Run the incremental recovery example</summary>
 
-### 2) Run incremental recovery simulation
+Generate the initial routing outputs first. Then choose a link failure, bandwidth reduction, or bandwidth expansion in the interactive menu.
 
 ```bash
 python incremental_recovery_example.py
 ```
 
-This script supports:
+</details>
 
-- selecting one or multiple networks
-- selecting recovery modes (cache-enabled migration / real-time cache / full recompute)
-- selecting event scenarios (link failure, bandwidth decrease, bandwidth increase)
-- selecting SRLG test groups (manual/random/all/multi-group)
+## Datasets
 
-## Output Layout
+<table>
+ <tr>
+  <th>
+   Networks
+  </th>
+  <th>
+   Source
+  </th>
+  <th>
+   Max. nodes
+  </th>
+ </tr>
+ <tr>
+  <td>
+   Ex1–Ex5
+  </td>
+  <td>
+   Empirical provincial networks
+  </td>
+  <td>
+   2,092
+  </td>
+ </tr>
+ <tr>
+  <td>
+   Bf, Bg1, Bg2
+  </td>
+  <td>
+   Synthetic stress tests
+  </td>
+  <td>
+   10,000
+  </td>
+ </tr>
+</table>
 
-Primary outputs are written to:
 
-- `results/result/<network_name>/`
-  - `result_cross_srlg_reuse.csv`
-  - `perfStatis_cross_srlg_reuse.csv`
-  - `timeStatis_cross_srlg_reuse.txt`
-  - `failureAnalysis_cross_srlg_reuse.txt`
-  - `comparison_<network_name>_cross_srlg_reuse.txt`
-  - optional: `network_topology_<network_name>.png`
+Each network includes `edges.csv` and `services.csv`. Keep the original <a href="./大网生存性路由算法数据集">dataset directory</a> name so the scripts can locate the files.
 
-Incremental recovery outputs are written to:
+Extract the synthetic network archives before running those experiments.
 
-- `results/incremental_recovery/`
-  - scenario summary CSV files
-  - optional distribution plots (`*_retrieval_time.png`, `*_path_search.png`)
+<details>
+<summary>Input files and output locations</summary>
 
-## Notes
+- Baseline comparison — `result_1.csv`, `perfStatis_1.csv`
+- Routing results — `results/result/<network_name>/`
+- Incremental recovery — `results/incremental_recovery/`
+- Analysis scripts — [result_analysis.py](result_analysis.py), [result_group_analysis.py](result_group_analysis.py), [result_output.py](result_output.py)
 
-- Some paths are currently hard-coded to the Chinese dataset directory name (`大网生存性路由算法数据集`). Keep this folder name unchanged unless you update paths in scripts.
-- The incremental recovery script expects prior routing outputs to exist before running full experiments.
-- On a fresh run, make sure the input dataset folders contain complete CSV files.
+</details>
 
-## Reproducibility Tips
+## Results
 
-- Use a clean Python virtual environment.
-- Keep dataset files versioned and immutable across experiments.
-- Record Python/package versions together with generated result files.
+<table>
+ <tr>
+  <th>
+   Experiment
+  </th>
+  <th>
+   Speedup
+  </th>
+  <th>
+   Comparison
+  </th>
+ </tr>
+ <tr>
+  <td>
+   SRLG restoration
+  </td>
+  <td>
+   <b>
+    1.2–3.1×
+   </b>
+  </td>
+  <td>
+   Measured against SR-BR
+  </td>
+ </tr>
+ <tr>
+  <td>
+   Single-link failure
+  </td>
+  <td>
+   5.3×
+  </td>
+  <td rowspan="3">
+   Estimated against a baseline that starts with an empty path cache and retains paths across events
+  </td>
+ </tr>
+ <tr>
+  <td>
+   Bandwidth reduction
+  </td>
+  <td>
+   5.0×
+  </td>
+ </tr>
+ <tr>
+  <td>
+   Bandwidth expansion
+  </td>
+  <td>
+   13.5×
+  </td>
+ </tr>
+</table>
+
+
+## Citation
+
+D. Cun, Z. Gu, Y. Shi, and Z. Liu, “Fast Survivable Routing with Cross-SRLG Path Reuse in Large-Scale Optical Communication Networks,” <em>Journal of Optical Communications and Networking</em>, accepted for publication.
